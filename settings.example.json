@@ -1,0 +1,15 @@
+{
+  "site": "https://your-site.example/",
+  "shopper": {
+    "first name": "Rick",
+    "last name": "Sample",
+    "email": "rick@example.com",
+    "phone": "2025550143"
+  },
+  "phone_and_mail": "folder",
+  "outbox": "outbox",
+  "code": "",
+  "gmail_account": "",
+  "mail_from": "from:your-site.example",
+  "ignore_https_errors": false
+}
