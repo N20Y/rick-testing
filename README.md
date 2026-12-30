@@ -6,11 +6,11 @@ Rick is in his forties. He sold cars for twenty years. He is not a computer pers
 
 Rick is an AI agent. What makes him useful is that he **can't** use a website like an AI agent. Normally an agent reads the whole page at once, including the code, and never misses a thing. Rick gets one blurry picture, one hand, and one idea at a time.
 
-![What Rick sees: a blurry page, sharp only around his mouse, with three small pictures of the moments after his click](docs/what-rick-sees.png)
+![What Rick sees: a page that is sharp at his mouse and gets blurrier further away, with three small pictures of the moments after his click](docs/what-rick-sees.png)
 
-*What Rick gets back after one click on a made-up bike shop. The page is sharp only around his mouse. The three small pictures are the moments right after the click. Look at the first one: "City Bike sold out!" flashed by and was gone. The finished page looks perfectly fine. A Rick who knew nothing about it said:*
+*What Rick gets back after one click on a made-up bike shop. The page is sharp at his mouse and gets blurrier the further away it is. To read the total on the right, he has to go over there. The three small pictures are the moments right after the click. Look at the first one: "Sold out!" flashed by and was gone. The finished page looks perfectly fine. A Rick who knew nothing about it said:*
 
-> "For a split second it said 'City Bike sold out!' in red, then it changed to this form. That's a little concerning, like did it almost not let me in?"
+> "for a split second it said sold out on the city bike right after I clicked, then it went away and let me reserve it anyway. that was strange"
 
 ## Why it works
 
@@ -18,9 +18,9 @@ Telling an agent "act like a normal person" isn't enough. It still sees everythi
 
 | Limit | Why |
 |---|---|
-| **Blurry eyes.** Every picture is soft, and sharp only in a small area around the mouse. | He looks where a person looks, and he misses what a person misses. |
+| **Blurry eyes.** Every picture is sharp at the mouse, and blurrier the further away it gets. | He looks where a person looks, and he misses what a person misses. |
 | **Leaning in.** `read` shows one small spot up close, twice per look at most. | He only reads the small print when he cares, which is mostly when it's money. |
-| **Quick moments.** After most actions he gets three small pictures, from about 0.25, 0.9 and 2.6 seconds later. | He can see a flash, a jump or a wrong number that fixes itself. A normal screenshot never shows those. |
+| **Quick moments.** After most actions he gets up to three small pictures with a label: right after, a second later, three seconds later. | He can see a flash, a jump or a wrong number that fixes itself. A normal screenshot never shows those. |
 | **Say it first.** A click is refused until he says what he's doing and what he expects. | "I thought I'd get the price, and I got a form" is the most useful thing he can tell you. |
 | **One hand.** One action, then look again. | He can't plan five steps ahead. |
 | **One idea at a time.** `next` gives him one story card. He can't see the rest. | He doesn't know where it's going, so he doesn't steer toward it. |
@@ -39,7 +39,7 @@ This is what we did, step by step.
    ```
    ./me click 175 355 "I'd reserve this one, I expect it asks my size"
    ```
-5. **`./me` passes that on to [`server.py`](server.py)**, which runs on your computer. The server moves the mouse and clicks in a real browser, takes the pictures, blurs them, writes down what Rick said, and answers with one picture.
+5. **`./me` passes that on to [`server.py`](server.py)**, which runs on your computer. The server moves the mouse and clicks in a real browser, takes the pictures, blurs them, writes down what Rick said and what it showed him, and answers with one picture. No other agent is involved in that.
 6. **Rick opens the picture, says something, and does the next thing.** When he's done with an idea he runs `./me next` and gets the next [story card](visits/1-new-customer/cards.json).
 7. **A second visit.** Another brand-new Rick, in the same browser, so the site has seen him before. A lot goes wrong only when people come back.
 8. **The director sorts the remarks**: really broken, already known, or just Rick. Then it plays each real one again by hand before anybody fixes anything.
@@ -78,7 +78,7 @@ With another agent: open a new session in that folder and paste the brief as the
 
 **5. Watch, and say nothing.** `./show.py monday-1` prints what he did and said so far.
 
-**6. Finish.** `./stop.sh monday-1` ends the film and lists the odd moments. `./film.py monday-1` makes a short film of the moments he talks, with his words under the picture (and in a voice, on a Mac).
+**6. Finish.** `./stop.sh monday-1` ends the film and lists the odd moments. `./film.py monday-1` makes the film (see below).
 
 **7. Let him come back**, in the same browser:
 
@@ -121,9 +121,18 @@ If one sign-in code always works on your copy, put it in `settings.json` as `cod
 
 No phone or mail in your story? Leave it all as it is. They just stay empty.
 
+## The film
+
+`./film.py monday-1` cuts the visit to the moments he talks, with his words under the picture (and in a voice, on a Mac).
+
+- **You see what he's talking about.** Nobody has to guess, because the log says exactly what he was handed before he spoke. If that was a text, you see his phone. If it was a mail, you see the mail and what was attached. If he leaned in, you see the small print.
+- **Odd moments play again, slowly.** After that you get the quick moments beside the finished page, with a red frame around the ones that were different.
+- **Each odd moment is also its own short clip**, in `runs/monday-1/odd/`. That's what you drop into a ticket or a chat.
+
 ## Good to know
 
 - Rick types "my email" or "my phone" and the tool fills in the real one. It does appear on his screen after that, like for anybody. So it's also in the pictures and the film.
+- A code in a text shows as dots in the log and the film. Rick is told he can read it.
 - Everything from a visit is in `runs/`, which git ignores. Look at a film before you share it.
 - He isn't a real person. He finds the flash, the wrong total and the button that does nothing. He doesn't tell you whether real people will like it.
 
@@ -138,3 +147,4 @@ No phone or mail in your story? Leave it all as it is. They just stay empty.
 | `wheel.mjs` | scrolls whatever is under his mouse |
 | `start.sh`, `stop.sh` | begin and end a visit |
 | `show.py`, `film.py` | read it back, and watch it back |
+| `labels.png` | the words above the quick moments |

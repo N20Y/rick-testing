@@ -11,5 +11,7 @@ for i, line in enumerate(open(log)):
     row = json.loads(line)
     if i < start or ("--odd" in sys.argv and row["kind"] not in ("weird", "stuck")):
         continue
+    if row["kind"] == "sees" and not row["words"]:
+        continue                       # a picture of the page: nothing to read here
     where = f"@{row['x']},{row['y']}" if "x" in row else ""
-    print(i, row["clock"], row["kind"], row.get("n", ""), "|", (row.get("words") or "")[:420].replace("\n", " / "), where)
+    print(i, row["clock"], row["kind"], row.get("on", row.get("n", "")), "|", (row.get("words") or "")[:420].replace("\n", " / "), where)

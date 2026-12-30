@@ -2,8 +2,8 @@
 """Rick's eyes and hands. One request, one action, one glance.
 
 Rick never sees this file, the cards that are still to come, or the page's code. He gets a picture
-of the screen (sharp only where his mouse is), and one action at a time. Everything he does and says
-goes into log.jsonl with the time.
+of the screen (sharp at his mouse, softer the further away), and one action at a time. Everything he
+does, says and is shown goes into log.jsonl with the time.
 
 start.sh starts this. By hand: RICK_BROWSER=<browser> server.py <run folder> <picture folder> <port>
 """
@@ -69,6 +69,17 @@ def hide(text):
     return re.sub(r"\b\d{4,8}\b(?=\D{0,40}(code|PIN|pin))|(?<=code is )\d{4,8}|(?<=code: )\d{4,8}|(?<=PIN is )\d{4,8}", "••••", text)
 
 
+def sees(on, pictures=(), words="", **kw):
+    """Writes down exactly what Rick was handed. The film shows this while he talks about it, so nobody has to guess."""
+    kept = []
+    for path in pictures:
+        if not path.startswith(RUN + os.sep):      # his folder is temporary, this one stays
+            os.makedirs(os.path.join(RUN, "saw"), exist_ok=True)
+            path = shutil.copy(path, os.path.join(RUN, "saw"))
+        kept.append(os.path.relpath(path, RUN))
+    log("sees", on=on, pictures=kept, words=words, **kw)
+
+
 def ff(*args):
     subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, args)], check=True)
 
@@ -80,33 +91,49 @@ def raw_shot(name):
     return path
 
 
-def glance(moments=None):
-    """What a person takes in: everything soft, sharp around the mouse. Under it, the moments right after his action."""
+def eyes(source, tag, w, h):
+    """The ffmpeg steps from a sharp screen to what Rick sees: sharp at the mouse, softer the further away."""
+    k = w / W
+    x, y = (v * k for v in state["pointer"])
+    steps = f"{source}scale={w}:{h},format=gbrp,split=4[{tag}0][{tag}1][{tag}2][{tag}3];"
+    seen = f"[{tag}0]"
+    for i, (soft, starts, grows) in enumerate(((2.5, 130, 70), (5, 230, 110), (9, 400, 180)), 1):   # screen pixels
+        far = f"clip((hypot((X-{x:.1f})/1.45,Y-{y:.1f})-{starts * k:.1f})/{grows * k:.1f},0,1)*255"  # wider than tall, like a look
+        steps += f"[{tag}{i}]gblur=sigma={soft * k:.2f}[{tag}soft{i}];"
+        steps += f"color=black:s={w}x{h},format=gray,geq=lum='{far}',format=gbrp[{tag}far{i}];"
+        steps += f"{seen}[{tag}soft{i}][{tag}far{i}]maskedmerge[{tag}seen{i}];"
+        seen = f"[{tag}seen{i}]"
+    return steps, seen
+
+
+LABELS = os.path.join(HERE, "labels.png")          # one line of 464x34 for each of these, and one for film.py
+LATER = ["Right after", "A second later", "Two seconds later", "Three seconds later", "Five seconds later"]
+
+
+def label(seconds):
+    return LATER[0] if seconds < 0.8 else LATER[min(range(1, 5), key=lambda i: abs((1, 2, 3, 5)[i - 1] - seconds))]
+
+
+def glance(moments=(), acted=None):
+    """What a person takes in. Under it, set apart and labelled, the moments right after his action."""
     state["n"] += 1
     n = state["n"]
     raw = raw_shot(f"{n:04d}.png")
-    x, y = state["pointer"]
-    fw, fh = 520, 300                  # the sharp spot
-    fx = max(0, min(W - fw, int(x - fw / 2)))
-    fy = max(0, min(H - fh, int(y - fh / 2)))
     out = os.path.join(SEEN, f"screen-{n:04d}.png")
-    soft = f"[0:v]scale={W}:{H},split[a][b];[a]gblur=sigma=2.3[s];[b]crop={fw}:{fh}:{fx}:{fy}[f];[s][f]overlay={fx}:{fy}"
+    steps, seen = eyes("[0:v]", "big", W, H)
+    files = ["-i", raw]
     if moments:
-        cmd = ["-i", raw]
-        for m in moments:
-            cmd += ["-i", m]
-        k = len(moments)
-        flt = soft + "[top];"
-        for i in range(k):
-            flt += f"[{i + 1}:v]scale={W}:{H},gblur=sigma=3,scale=480:300[m{i}];"
-        if k > 1:
-            flt += "".join(f"[m{i}]" for i in range(k)) + f"hstack=inputs={k}[row];"
-        else:
-            flt += "[m0]null[row];"
-        flt += f"[row]pad={W}:300[strip];[top][strip]vstack"
-        ff(*cmd, "-filter_complex", flt, "-frames:v", 1, out)
-    else:
-        ff("-i", raw, "-filter_complex", soft, "-frames:v", 1, out)
+        files += ["-i", LABELS]
+        steps += f"{seen}pad={W}:{H + 346}:0:0:0x15191c[p0];"
+        seen = "[p0]"
+        for i, (path, words) in enumerate(moments):
+            files += ["-i", path]
+            small, got = eyes(f"[{i + 2}:v]", f"m{i}", 464, 290)
+            left = 12 + i * 476
+            steps += small + f"[1:v]crop=464:34:0:{LATER.index(words) * 34}[l{i}];{seen}[l{i}]overlay={left}:{H + 6}[q{i}];[q{i}]{got}overlay={left}:{H + 44}[p{i + 1}];"
+            seen = f"[p{i + 1}]"
+    ff(*files, "-filter_complex", steps + f"{seen}null", "-frames:v", 1, out)
+    sees("page", [raw], moments=[[os.path.relpath(p, RUN), words] for p, words in moments], acted=acted, pointer=state["pointer"])
     state["reads"] = 0
     save()
     return out
@@ -134,16 +161,18 @@ def act(do, waits=(0.25, 0.65, 1.7)):
     """Do one thing and look three times: about 0.25, 0.9 and 2.6 seconds later. That is how he sees a flash."""
     before = ab("tab", "list")
     do()
+    acted = now()
     frames = []
     for i, w in enumerate(waits):
         time.sleep(w)
-        frames.append(raw_shot(f"{state['n'] + 1:04d}-m{i}.png"))
+        after = now() - acted
+        frames.append((raw_shot(f"{state['n'] + 1:04d}-m{i}.png"), label(after)))
     extra = follow_tab(before)
-    return glance(frames), extra
+    return glance(frames, acted), extra
 
 
 def picture(path, words=""):
-    return f"{words}\nPicture: {path}\n(The big picture is now. The three small ones under it are the moments right after what you did.)"
+    return f"{words}\nPicture: {path}\n(The big picture is now. The small ones under it are the moments right after what you did.)"
 
 
 def code_box():
@@ -174,8 +203,9 @@ def render_pdf(data, stem):
     return sorted(os.path.join(SEEN, f) for f in os.listdir(SEEN) if f.startswith(stem) and f.endswith(".png"))
 
 
-def reader_shot(url, png, *how):
+def reader_shot(url, png, size, *how):
     subprocess.run(["agent-browser", "--session", READER, *LOCAL, "open", url], capture_output=True, timeout=60)
+    subprocess.run(["agent-browser", "--session", READER, "set", "viewport", *map(str, size)], capture_output=True, timeout=40)
     time.sleep(2)
     subprocess.run(["agent-browser", "--session", READER, "screenshot", *how, png], capture_output=True, timeout=40)
 
@@ -183,10 +213,12 @@ def reader_shot(url, png, *how):
 def cmd_inbox():
     rows = LETTERS.mails(state["since"])[:6]
     if not rows:
+        sees("inbox", words="Your inbox has nothing new yet.", mails=[])
         return "Your inbox has nothing new yet."
     state["mail"] = [i for i, _ in rows]
     save()
     lines = [f"{n}. From: {line}" for n, (_, line) in enumerate(rows, 1)]
+    sees("inbox", words=" / ".join(lines), mails=[line for _, line in rows])
     return "Your inbox, newest first:\n" + "\n".join(lines) + "\n`inbox 1` opens the first one."
 
 
@@ -198,19 +230,24 @@ def cmd_mail(i):
     if not mail:
         return "The mail does not open."
     out = [f"From: {mail['from']}\nSubject: {mail['subject']}"]
-    stem = f"mail-{state['n']:04d}"
+    stem = f"mail-{state['n']:04d}-{i}"
+    letter, attached = [], []
     if mail["html"]:
         png = os.path.join(SEEN, stem + ".png")
-        reader_shot("file://" + urllib.parse.quote(mail["html"]), png, "--full")
+        reader_shot("file://" + urllib.parse.quote(mail["html"]), png, (720, 900), "--full")
+        letter = [png]
         out.append(f"Picture of the mail: {png}")
     else:
         out.append(hide(mail["text"])[:1500])
     for f in mail["files"]:
         name = os.path.basename(f)
         if name.lower().endswith(".pdf") and os.path.exists(f):
-            out.append(f"Attached: {name}. Pages: " + ", ".join(render_pdf(open(f, "rb").read(), stem + "-pdf")))
+            pages = render_pdf(open(f, "rb").read(), f"{stem}-file{len(attached) + 1}")
+            attached += pages
+            out.append(f"Attached: {name}. Pages: " + ", ".join(pages))
         else:
             out.append(f"Attached: {name}")
+    sees("mail", letter + attached, "\n".join(out), sender=mail["from"], subject=mail["subject"], letter=len(letter), text=hide(mail["text"])[:1500])
     return "\n".join(out)
 
 
@@ -225,19 +262,24 @@ def cmd_phone(arg):
         data = subprocess.run(["curl", "-skL" if LOCAL else "-sL", "-A", phone, url], capture_output=True, timeout=60).stdout
         if data[:4] == b"%PDF":
             pages = render_pdf(data, f"text-{state['n']:04d}-pdf")
+            sees("document", pages, "The link opens a document on your phone.")
             return "The link opens a document on your phone. Pages: " + ", ".join(pages)
         png = os.path.join(SEEN, f"text-{state['n']:04d}.png")
-        reader_shot(url, png)
+        reader_shot(url, png, (390, 844))
+        sees("link", [png], "The link opens a page on your phone.")
         return f"The link opens a page on your phone. Picture: {png}"
     if SETTINGS.get("code") and code_box():
         msgs = msgs + [(time.time() - 20, "Your code is ••••")]
     if not msgs:
+        sees("phone", words="Your phone: no new texts.", texts=[])
         return "Your phone: no new texts."
     lines = []
     for ts, body in msgs[-4:]:
         ago = int(time.time() - ts)
         lines.append(f"- {ago // 60} min {ago % 60} s ago: {hide(body)}")
-    return "Your phone, oldest to newest:\n" + "\n".join(lines) + "\n(`phone open` opens the link in the newest one.)"
+    sees("phone", words=" / ".join(lines), texts=[hide(body) for _, body in msgs[-4:]])
+    code = "\n(You can read the code just fine. To put it in, type: the code)" if "••••" in " ".join(lines) else ""   # hidden from the log and the film, not a fault of the site
+    return "Your phone, oldest to newest:\n" + "\n".join(lines) + code + "\n(`phone open` opens the link in the newest one.)"
 
 
 HELP = """What you can do, one thing at a time:
@@ -287,7 +329,8 @@ def handle(a):
         fx, fy = max(0, min(W - rw, x - rw // 2)), max(0, min(H - rh, y - rh // 2))
         out = os.path.join(SEEN, f"read-{state['n']:04d}-{state['reads']}.png")
         ff("-i", raw, "-vf", f"scale={W}:{H},crop={rw}:{rh}:{fx}:{fy},scale={rw * 2}:{rh * 2}", "-frames:v", 1, out)
-        log("read", x=x, y=y, picture=out)
+        log("read", x=x, y=y)
+        sees("close", [out])
         save()
         return f"Picture: {out}"
     if c in ("click", "doubleclick", "hover"):
@@ -414,21 +457,20 @@ def handle(a):
         out = os.path.join(SEEN, f"photo-{len(state['photos']) + 1}.png")
         ff("-i", raw, "-vf", f"scale={W}:{H},crop={pw}:{ph}:{fx}:{fy}", "-frames:v", 1, out)
         state["photos"].append([out, note])
-        log("photo", words=note, picture=out)
+        log("photo", words=note)
+        sees("photos", [out])
         save()
         return f"Snapped. Picture: {out}"
     if c == "photos":
+        log("photos")
+        sees("photos", [p for p, _ in state["photos"]])
         return "\n".join(f"{p}  ({n})" for p, n in state["photos"]) or "No snaps yet."
     if c == "phone":
         log("phone", words=" ".join(rest))
-        r = cmd_phone(rest[0] if rest else "")
-        log("phone shows", words=r)
-        return r
+        return cmd_phone(rest[0] if rest else "")
     if c == "inbox":
         log("inbox", words=" ".join(rest))
-        r = cmd_mail(int(rest[0])) if rest else cmd_inbox()
-        log("inbox shows", words=r)
-        return r
+        return cmd_mail(int(rest[0])) if rest else cmd_inbox()
     if c == "next":
         state["card"] += 1
         save()
