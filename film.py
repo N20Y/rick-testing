@@ -7,7 +7,8 @@ At an odd moment you get his last action again, slowly, and then the quick momen
 zoomed in on whatever changed.
 
 Makes runs/<name>/rick.mp4, and one short clip of each odd moment in runs/<name>/odd/.
-On a Mac he also speaks (`say`). Elsewhere the film is silent and each line stays long enough to read.
+He speaks in his own voice if it is installed (`npm install --prefix voice`), and otherwise in the Mac's (`say`).
+With neither, the film is silent and each line stays long enough to read.
 It shows everything that was on the screen, so look before you share it.
 """
 import html, json, os, re, shutil, subprocess, sys
@@ -155,16 +156,25 @@ for k in range(0, len(scenes), SHEET):
         body += f'<div class="words {"odd" if s["kind"] in ("weird", "stuck") else ""}"><div class=who>{s["clock"]} &nbsp; {who}</div><div class="{"quiet" if s["quiet"] else ""}" style="font-size:{size}px">{html.escape(s["words"])}</div></div>'
     picture_of(body, f"words-{k}", WORDS * SHEET)
 
+lines = [[os.path.join(WORK, f"{i:03d}.wav"), s["words"]] for i, s in enumerate(scenes) if not s["quiet"]]
+if os.path.isdir(os.path.join(HERE, "voice", "node_modules")):
+    print("Rick is reading his lines (the first time ever, this fetches his voice, 320 MB) ...", flush=True)
+    script = os.path.join(WORK, "lines.json")
+    json.dump(lines, open(script, "w"))
+    run("node", os.path.join(HERE, "voice", "speak.mjs"), script)
+elif shutil.which("say"):
+    for out, words in lines:
+        run("say", "-v", "Daniel", "-r", 205, "--data-format=LEI16@22050", "-o", out, "--", words)
+
 # ---- the cut ------------------------------------------------------------------------------------
 
 parts, odd = [], 0
 for i, s in enumerate(scenes):
     at = min(max(s["t"] + offset, 0), end - 0.2)
     gap = max((scenes[i + 1]["t"] + offset if i + 1 < len(scenes) else end) - at, 0.12)
-    voice, sound = os.path.join(WORK, f"{i:03d}.aiff"), ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono"]
+    voice, sound = os.path.join(WORK, f"{i:03d}.wav"), ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono"]
     talk = 2.6 if s["quiet"] else max(1.5, len(s["words"].split()) / 2.8)
-    if shutil.which("say") and not s["quiet"]:
-        run("say", "-v", "Daniel", "-r", 205, "-o", voice, "--", s["words"])
+    if os.path.exists(voice):
         talk, sound = seconds(voice), ["-i", voice]
 
     is_odd = s["kind"] in ("weird", "stuck")

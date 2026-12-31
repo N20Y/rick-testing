@@ -53,7 +53,10 @@ You need [agent-browser](https://github.com/vercel-labs/agent-browser), ffmpeg, 
 ```
 npm install -g agent-browser && agent-browser install
 brew install ffmpeg poppler
+npm install --prefix voice
 ```
+
+The last line is Rick's voice, for the film. It's [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), a free, open model that runs on your computer, so nothing he says is sent anywhere. It takes about 700 MB. Skip it, and he uses the Mac's own robot voice. On other computers his films are then silent, with his words on the screen.
 
 > **Only send Rick to a site that is yours, or that you may test.** He fills in forms, books, orders and submits for real. Use a test copy when you can, and a throwaway name, email and phone number.
 
@@ -123,7 +126,7 @@ No phone or mail in your story? Leave it all as it is. They just stay empty.
 
 ## The film
 
-`./film.py monday-1` cuts the visit to the moments he talks, with his words under the picture (and in a voice, on a Mac).
+`./film.py monday-1` cuts the visit to the moments he talks, with his words under the picture, and he reads them out loud.
 
 - **You see what he's talking about.** Nobody has to guess, because the log says exactly what he was handed before he spoke. If that was a text, you see his phone. If it was a mail, you see the mail and what was attached. If he leaned in, you see the small print.
 - **Odd moments play again, slowly.** After that you get the quick moments beside the finished page, with a red frame around the ones that were different.
@@ -148,3 +151,4 @@ No phone or mail in your story? Leave it all as it is. They just stay empty.
 | `start.sh`, `stop.sh` | begin and end a visit |
 | `show.py`, `film.py` | read it back, and watch it back |
 | `labels.png` | the words above the quick moments |
+| `voice/` | how he sounds in the film |
