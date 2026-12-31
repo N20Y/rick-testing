@@ -1,10 +1,16 @@
 # Rick Testing
 
-Click testing, as if you're Rick.
+**It's not click testing. It's Rick testing.**
 
-Rick is in his forties. He sold cars for twenty years. He is not a computer person, it's evening, he's a little tired, and he's doing this one-handed with a coffee. He walks through your website, says what he thinks, and tells you when something is weird.
+https://github.com/user-attachments/assets/721a24e2-129c-4610-9fa9-08b3850d6c2c
 
-Rick is an AI agent. What makes him useful is that he **can't** use a website like an AI agent. Normally an agent reads the whole page at once, including the code, and never misses a thing. Rick gets one blurry picture, one hand, and one idea at a time.
+*Turn the sound on. GitHub starts every video muted.*
+
+In a world where every test passes, and every AI sees everything, one man is barely paying attention.
+
+Rick is forty-something. He's not a computer person. He's tired. He has one hand on the mouse, because the other one has coffee. He walks through your website, says what he thinks, and tells you when something is weird.
+
+Rick is an AI agent. What makes him useful is that he **can't** use a website like an AI agent. Normally an agent reads the whole page at once, including the code, and never misses a thing. The people who get lost on your website don't do that. Rick gets one blurry picture, one hand, and one idea at a time.
 
 ![What Rick sees: a page that is sharp at his mouse and gets blurrier further away, with three small pictures of the moments after his click](docs/what-rick-sees.png)
 
@@ -12,21 +18,48 @@ Rick is an AI agent. What makes him useful is that he **can't** use a website li
 
 > "for a split second it said sold out on the city bike right after I clicked, then it went away and let me reserve it anyway. that was strange"
 
-## Why it works
+## Everything he can't do is a feature
 
 Telling an agent "act like a normal person" isn't enough. It still sees everything. So the limits are in the tool, and the personality is in the brief. You need both.
 
-| Limit | Why |
-|---|---|
-| **Blurry eyes.** Every picture is sharp at the mouse, and blurrier the further away it gets. | He looks where a person looks, and he misses what a person misses. |
-| **Leaning in.** `read` shows one small spot up close, twice per look at most. | He only reads the small print when he cares, which is mostly when it's money. |
-| **Quick moments.** After most actions he gets up to three small pictures with a label: right after, a second later, three seconds later. | He can see a flash, a jump or a wrong number that fixes itself. A normal screenshot never shows those. |
-| **Say it first.** A click is refused until he says what he's doing and what he expects. | "I thought I'd get the price, and I got a form" is the most useful thing he can tell you. |
-| **One hand.** One action, then look again. | He can't plan five steps ahead. |
-| **One idea at a time.** `next` gives him one story card. He can't see the rest. | He doesn't know where it's going, so he doesn't steer toward it. |
-| **A life around the site.** He has a phone, an inbox, and can snap a photo of the screen to compare later. | Half of what goes wrong is in the text or the mail, or doesn't match what he saw before. |
-| **`weird` and `stuck`.** One word keeps the moment. He never has to explain it. | "What was that?" is a perfectly good remark. |
-| **He knows nothing.** Brand-new agent, empty folder, no code, no notes, no hint of what you changed. | If he knows what you're worried about, he'll find it, and only that. |
+<table>
+<tr>
+<td width="34%"><img src="docs/blurry-eyes.png" width="100%" alt="Blurry eyes"></td>
+<td>Every picture is sharp at the mouse, and blurrier the further away it gets.<br><br><b>Why:</b> He looks where a person looks, and he misses what a person misses.</td>
+</tr>
+<tr>
+<td width="34%"><img src="docs/leans-in.png" width="100%" alt="Leans in twice"></td>
+<td><code>read</code> shows one small spot up close, twice per look at most.<br><br><b>Why:</b> He only reads the small print when he cares, which is mostly when it's money.</td>
+</tr>
+<tr>
+<td width="34%"><img src="docs/sees-the-flash.png" width="100%" alt="Sees the flash"></td>
+<td>After most actions he gets up to three small pictures with a label: right after, a second later, three seconds later.<br><br><b>Why:</b> He can see a flash, a jump or a wrong number that fixes itself. A normal screenshot never shows those.</td>
+</tr>
+<tr>
+<td width="34%"><img src="docs/says-it-first.png" width="100%" alt="Says it first"></td>
+<td>A click is refused until he says what he's doing and what he expects.<br><br><b>Why:</b> "I thought I'd get the price, and I got a form" is the most useful thing he can tell you.</td>
+</tr>
+<tr>
+<td width="34%"><img src="docs/one-hand.png" width="100%" alt="One hand"></td>
+<td>One action, then look again.<br><br><b>Why:</b> He can't plan five steps ahead.</td>
+</tr>
+<tr>
+<td width="34%"><img src="docs/one-idea.png" width="100%" alt="One idea"></td>
+<td><code>next</code> gives him one story card. He can't see the rest.<br><br><b>Why:</b> He doesn't know where it's going, so he doesn't steer toward it.</td>
+</tr>
+<tr>
+<td width="34%"><img src="docs/has-a-life.png" width="100%" alt="Has a life"></td>
+<td>He has a phone, an inbox, and can snap a photo of the screen to compare later.<br><br><b>Why:</b> Half of what goes wrong is in the text or the mail, or doesn't match what he saw before.</td>
+</tr>
+<tr>
+<td width="34%"><img src="docs/what-was-that.png" width="100%" alt="What was that?"></td>
+<td><code>weird</code> or <code>stuck</code>: one word keeps the moment. He never has to explain it.<br><br><b>Why:</b> "What was that?" is a perfectly good remark.</td>
+</tr>
+<tr>
+<td width="34%"><img src="docs/knows-nothing.png" width="100%" alt="Knows nothing"></td>
+<td>Brand-new agent, empty folder, no code, no notes, no hint of what you changed.<br><br><b>Why:</b> If he knows what you're worried about, he'll find it, and only that.</td>
+</tr>
+</table>
 
 ## How it goes
 
